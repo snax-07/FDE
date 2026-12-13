@@ -1,0 +1,1 @@
+module github.com/snax-07/FDE/apps/edge
