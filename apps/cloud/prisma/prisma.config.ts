@@ -1,17 +1,17 @@
-
 import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
+import dotenv from "dotenv";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const configDir = path.dirname(fileURLToPath(import.meta.url));
+
+dotenv.config({
+  path: path.resolve(configDir, "../.env"),
+});
 
 export default defineConfig({
-  // Location of the Prisma schema
-  schema: "./prisma/schema.prisma",
-
-  // Database migration configuration
-  migrations: {
-    path: "./prisma/migrations",
-  },
-
-  // Database connection configuration
+  schema: "./schema.prisma",
   datasource: {
     url: env("DATABASE_URL"),
   },

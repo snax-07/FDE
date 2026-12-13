@@ -1,41 +1,36 @@
-import {z} from 'zod'
+import { z } from 'zod'
 
-const emailSchema = z.string().trim().email().max(254).transform((email) => email.toLowerCase())
-const passwordSchema = z.string()
+export const emailSchema = z.string().trim().toLowerCase().email('Enter a valid email address').max(254)
+
+/** Shape only; strength rules live in modules/auth/password-policy.ts. */
+export const newPasswordSchema = z
+  .string()
   .min(12, 'Password must be at least 12 characters')
-  .refine((password) => new TextEncoder().encode(password).length <= 72, 'Password must not exceed 72 UTF-8 bytes')
+  .refine((p) => new TextEncoder().encode(p).length <= 72, 'Password must not exceed 72 bytes')
 
 export const registerSchema = z.object({
-  tenantName: z.string().trim().min(2).max(100),
-  tenantSlug: z.string().trim().toLowerCase().min(2).max(48)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers, and single hyphens'),
   email: emailSchema,
-  password: passwordSchema,
+  password: newPasswordSchema,
+  displayName: z.string().trim().min(1).max(80).optional(),
+  /** Name of the workspace created for this user. Omitted when joining via an invitation. */
+  tenantName: z.string().trim().min(2).max(80).optional(),
+  /** Free text shown on the workspace; never used for access decisions. */
+  industry: z.string().trim().min(2).max(60).optional(),
+  invitationToken: z.string().min(32).max(128).optional(),
 })
 
 export const loginSchema = z.object({
-  tenantSlug: z.string().trim().toLowerCase().min(2).max(48),
   email: emailSchema,
-  password: z.string().min(1).max(72),
+  password: z.string().min(1).max(200),
+  /** "cookie" (browser, default) or "token" (programmatic client receives a bearer token). */
+  mode: z.enum(['cookie', 'token']).default('cookie'),
 })
 
-export const forgotPasswordSchema = z.object({
-  tenantSlug: z.string().trim().toLowerCase().min(2).max(48),
-  email: emailSchema,
-})
-
-export const resetPasswordSchema = z.object({
-  token: z.string().min(32).max(128),
-  password: passwordSchema,
-})
-
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1).max(72),
-  newPassword: passwordSchema,
-})
+export const tokenSchema = z.object({ token: z.string().min(32).max(128) })
+export const emailOnlySchema = z.object({ email: emailSchema })
+export const resetPasswordSchema = z.object({ token: z.string().min(32).max(128), password: newPasswordSchema })
+export const changePasswordSchema = z.object({ currentPassword: z.string().min(1).max(200), newPassword: newPasswordSchema })
+export const updateProfileSchema = z.object({ displayName: z.string().trim().min(1).max(80) })
 
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
-export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>

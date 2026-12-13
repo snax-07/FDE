@@ -8,138 +8,215 @@ datasource db {
   extensions = [vector]
 }
 
-// ───────────────────────── ENUMS ─────────────────────────
-
-enum UserRole {
-  OWNER
-  ADMIN
-  MEMBER
-  VIEWER
+model User {
+  id                      String                   @id @default(uuid())
+  email                   String                   @unique
+  emailNormalized         String                   @unique
+  passwordHash            String
+  displayName             String?
+  platformRole            PlatformRole             @default(USER)
+  isActive                Boolean                  @default(true)
+  emailVerifiedAt         DateTime?
+  lastLoginAt             DateTime?
+  failedLoginCount        Int                      @default(0)
+  lockedUntil             DateTime?
+  passwordChangedAt       DateTime?
+  canCreateTenants        Boolean                  @default(false)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  initiatedRuns           AgentRun[]               @relation("AgentRunInitiator")
+  createdApiKeys          ApiKey[]                 @relation("ApiKeyCreator")
+  decidedApprovals        ApprovalRequest[]        @relation("ApprovalActor")
+  auditLogs               AuditLog[]               @relation("AuditActor")
+  conversations           Conversation[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  sessions                Session[]
+  createdTenants          Tenant[]                 @relation("TenantCreator")
+  acceptedInvitations     TenantInvitation[]       @relation("InvitationAcceptor")
+  sentInvitations         TenantInvitation[]       @relation("InvitationSender")
+  memberships             TenantMembership[]
+  createdWorkflows        Workflow[]               @relation("WorkflowCreator")
+  notifications           Notification[]
+  triggeredExecutions     WorkflowExecution[]      @relation("WorkflowExecutionTrigger")
 }
-
-enum IntegrationType {
-  POSTGRES
-  REST_API
-  DOCUMENT_STORE
-}
-
-enum ConnectorStatus {
-  PENDING // created, never connected
-  ONLINE
-  OFFLINE
-  REVOKED
-}
-
-enum ToolRisk {
-  READ
-  WRITE
-  DESTRUCTIVE
-}
-
-enum ToolCallStatus {
-  PENDING
-  DENIED // blocked by permission/policy
-  RUNNING
-  SUCCEEDED
-  FAILED
-  TIMED_OUT
-}
-
-enum JobStatus {
-  QUEUED
-  RUNNING
-  SUCCEEDED
-  FAILED
-  RETRYING
-  DEAD // dead-lettered
-}
-
-enum DocumentStatus {
-  UPLOADED
-  PROCESSING
-  READY
-  FAILED
-}
-
-enum MessageRole {
-  USER
-  ASSISTANT
-  TOOL
-  SYSTEM
-}
-
-enum AgentRunStatus {
-  RUNNING
-  SUCCEEDED
-  FAILED
-  TIMED_OUT
-}
-
-// ───────────────────── PHASE 1: TENANCY & AUTH ─────────────────────
 
 model Tenant {
+  id                 String              @id @default(uuid())
+  name               String
+  slug               String              @unique
+  description        String?
+  industry           String?
+  status             TenantStatus        @default(ACTIVE)
+  createdById        String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  archivedAt         DateTime?
+  agents             Agent[]
+  agentRuns          AgentRun[]
+  apiKeys            ApiKey[]
+  approvals          ApprovalRequest[]
+  auditLogs          AuditLog[]
+  conversations      Conversation[]
+  documents          Document[]
+  connectors         EdgeConnector[]
+  integrations       Integration[]
+  jobs               Job[]
+  knowledgeBases     KnowledgeBase[]
+  secrets            Secret[]
+  createdBy          User                @relation("TenantCreator", fields: [createdById], references: [id])
+  invitations        TenantInvitation[]
+  memberships        TenantMembership[]
+  roles              TenantRole[]
+  settings           TenantSetting[]
+  tools              Tool[]
+  toolCalls          ToolCall[]
+  traceSpans         TraceSpan[]
+  usageRecords       UsageRecord[]
+  workflows          Workflow[]
+  workflowExecutions WorkflowExecution[]
+  modelProviders     ModelProvider[]
+  agentRunLogs       AgentRunLog[]
+  notifications      Notification[]
+
+  @@index([createdById])
+  @@index([status])
+}
+
+model TenantMembership {
+  id        String           @id @default(uuid())
+  tenantId  String
+  userId    String
+  roleId    String
+  status    MembershipStatus @default(ACTIVE)
+  joinedAt  DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  role      TenantRole       @relation(fields: [roleId], references: [id])
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([userId, status])
+  @@index([tenantId, status])
+}
+
+model TenantRole {
+  id          String                 @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  description String?
+  isSystem    Boolean                @default(false)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  invitations TenantInvitation[]
+  memberships TenantMembership[]
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  permissions TenantRolePermission[]
+
+  @@unique([tenantId, key])
+}
+
+model TenantRolePermission {
+  id         String           @id @default(uuid())
+  roleId     String
+  permission TenantPermission
+  allowed    Boolean          @default(true)
+  role       TenantRole       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permission])
+  @@index([permission])
+}
+
+model TenantInvitation {
+  id              String           @id @default(uuid())
+  tenantId        String
+  email           String
+  emailNormalized String
+  roleId          String
+  tokenHash       String           @unique
+  status          InvitationStatus @default(PENDING)
+  invitedById     String
+  acceptedById    String?
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  acceptedBy      User?            @relation("InvitationAcceptor", fields: [acceptedById], references: [id])
+  invitedBy       User             @relation("InvitationSender", fields: [invitedById], references: [id])
+  role            TenantRole       @relation(fields: [roleId], references: [id])
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, emailNormalized, status])
+  @@index([emailNormalized, status])
+  @@index([expiresAt])
+}
+
+model TenantSetting {
   id        String   @id @default(uuid())
-  name      String
-  slug      String   @unique
-  industry  String? // "ecommerce" | "saas" | "logistics" (your simulated customers)
-  isActive  Boolean  @default(true)
+  tenantId  String
+  key       String
+  value     Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  users         User[]
-  apiKeys       ApiKey[]
-  integrations  Integration[]
-  connectors    EdgeConnector[]
-  secrets       Secret[]
-  tools         Tool[]
-  permissions   ToolPermission[]
-  documents     Document[]
-  chunks        DocumentChunk[]
-  conversations Conversation[]
-  messages      Message[]
-  agentRuns     AgentRun[]
-  toolCalls     ToolCall[]
-  jobs          Job[]
-  auditLogs     AuditLog[]
-  spans         TraceSpan[]
+  @@unique([tenantId, key])
 }
 
-model User {
-  id           String    @id @default(uuid())
-  tenantId     String
-  email        String
-  passwordHash String
-  role         UserRole  @default(MEMBER)
-  isActive     Boolean   @default(true)
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  conversations       Conversation[]
-  sessions            Session[]
-  passwordResetTokens PasswordResetToken[]
-  auditLogs           AuditLog[]
-
-  // same email can exist in two tenants; unique per tenant
-  @@unique([tenantId, email])
-  @@index([tenantId])
-}
-
+/// Browser/programmatic login session. Only SHA-256 hashes of the opaque session
+/// token and of the per-session CSRF token are stored.
 model Session {
-  id               String    @id @default(uuid())
-  userId           String
-  refreshTokenHash String    @unique // store a hash, never the raw token
-  userAgent        String?
-  ip               String?
-  expiresAt        DateTime
-  revokedAt        DateTime?
-  createdAt        DateTime  @default(now())
+  id            String    @id @default(uuid())
+  userId        String
+  tokenHash     String    @unique
+  csrfTokenHash String?
+  userAgent     String?
+  ip            String?
+  expiresAt     DateTime
+  idleExpiresAt DateTime
+  lastUsedAt    DateTime?
+  revokedAt     DateTime?
+  revokedReason String?
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+}
 
-  @@index([userId])
-  @@index([expiresAt])
+/// Every authentication attempt (success or failure). Used for brute-force
+/// detection, credential-stuffing detection and the security audit trail.
+model LoginAttempt {
+  id              String   @id @default(uuid())
+  emailNormalized String
+  userId          String?
+  ip              String?
+  userAgent       String?
+  success         Boolean
+  reason          String?
+  createdAt       DateTime @default(now())
+
+  @@index([emailNormalized, createdAt])
+  @@index([ip, createdAt])
+  @@index([createdAt])
+}
+
+/// In-app notification addressed to one user (optionally within a tenant).
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  tenantId  String?
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant    Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([tenantId])
 }
 
 model PasswordResetToken {
@@ -149,239 +226,440 @@ model PasswordResetToken {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
 }
 
 model ApiKey {
-  id         String    @id @default(uuid())
-  tenantId   String
-  name       String
-  prefix     String // first 8 chars, shown in UI
-  keyHash    String    @unique // hash only
-  scopes     String[]
-  lastUsedAt DateTime?
-  expiresAt  DateTime?
-  revokedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  id          String    @id @default(uuid())
+  tenantId    String
+  createdById String
+  name        String
+  prefix      String
+  keyHash     String    @unique
+  scopes      String[]
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  createdBy   User      @relation("ApiKeyCreator", fields: [createdById], references: [id])
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId])
+  @@index([tenantId, revokedAt])
 }
 
-// ───────────────── PHASE 2: INTEGRATIONS, SECRETS, TOOLS ─────────────────
+/// A configured execution entity. Configuration that affects behaviour lives in
+/// immutable AgentVersion rows; `publishedVersion` points at the live one.
+model Agent {
+  id                String               @id @default(uuid())
+  tenantId          String
+  name              String
+  slug              String
+  description       String?
+  status            AgentStatus          @default(DRAFT)
+  executionTarget   ExecutionTarget      @default(CLOUD)
+  connectorId       String?
+  capabilities      String[]             @default([])
+  /// { maxConcurrentRuns, timeoutMs, maxInputChars, maxOutputTokens, maxRetries }
+  executionPolicy   Json?
+  publishedVersion  Int?
+  createdById       String?
+  lastRunAt         DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  archivedAt        DateTime?
+  connector         EdgeConnector?       @relation(fields: [connectorId], references: [id], onDelete: SetNull)
+  tenant            Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  knowledgeBindings AgentKnowledgeBase[]
+  runs              AgentRun[]
+  toolBindings      AgentTool[]
+  versions          AgentVersion[]
+  conversations     Conversation[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, status])
+  @@index([connectorId])
+}
+
+model AgentVersion {
+  id            String         @id @default(uuid())
+  agentId       String
+  version       Int
+  instructions  String
+  modelProvider String
+  modelName     String
+  providerId    String?
+  modelConfig   Json?
+  runtimeConfig Json?
+  isPublished   Boolean        @default(false)
+  changeNote    String?
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  agent         Agent          @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  provider      ModelProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@unique([agentId, version])
+  @@index([agentId, isPublished])
+}
+
+model AgentTool {
+  id        String   @id @default(uuid())
+  agentId   String
+  toolId    String
+  createdAt DateTime @default(now())
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  tool      Tool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, toolId])
+}
 
 model Secret {
-  id         String    @id @default(uuid())
-  tenantId   String
-  name       String
-  ciphertext String // encrypted value (AES-GCM / KMS envelope). NEVER plaintext.
-  keyVersion Int       @default(1) // for rotation
-  createdAt  DateTime  @default(now())
-  rotatedAt  DateTime?
-
-  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  integrations Integration[]
-
-  @@unique([tenantId, name])
-}
-
-model Integration {
-  id          String          @id @default(uuid())
-  tenantId    String
-  name        String // "Orders API", "Shipments DB"
-  type        IntegrationType
-  baseUrl     String? // for REST_API (internal address as seen by the connector)
-  config      Json // non-secret config: host, port, db name, auth style, etc.
-  secretId    String? // credentials live in Secret, not in config
-  connectorId String? // which edge connector reaches this system
-  isEnabled   Boolean         @default(true)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-
-  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  secret    Secret?        @relation(fields: [secretId], references: [id])
-  connector EdgeConnector? @relation(fields: [connectorId], references: [id])
-  tools     Tool[]
+  id                   String          @id @default(uuid())
+  tenantId             String
+  name                 String
+  description          String?
+  ciphertext           String
+  encryptionKeyVersion Int             @default(1)
+  status               SecretStatus    @default(ACTIVE)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  rotatedAt            DateTime?
+  revokedAt            DateTime?
+  integrations         Integration[]
+  modelProviders       ModelProvider[]
+  tenant               Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, name])
-  @@index([tenantId])
+  @@index([tenantId, status])
 }
 
-model Tool {
-  id               String   @id @default(uuid())
-  tenantId         String
-  integrationId    String
-  name             String // "get_shipment"
-  description      String // what the LLM sees
-  inputSchema      Json // JSON Schema for validation
-  risk             ToolRisk @default(READ)
-  requiresApproval Boolean  @default(false) // human-in-the-loop for WRITE/DESTRUCTIVE
-  timeoutMs        Int      @default(10000)
-  rateLimitPerMin  Int      @default(60)
-  isEnabled        Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  integration Integration      @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  permissions ToolPermission[]
-  toolCalls   ToolCall[]
+/// A tenant's configured AI provider. Credentials live in an encrypted Secret;
+/// the provider row only holds a reference.
+model ModelProvider {
+  id                  String            @id @default(uuid())
+  tenantId            String
+  name                String
+  type                ModelProviderType
+  baseUrl             String?
+  secretId            String?
+  defaultModel        String
+  models              String[]          @default([])
+  isEnabled           Boolean           @default(true)
+  isDefault           Boolean           @default(false)
+  status              ProviderStatus    @default(UNVERIFIED)
+  timeoutMs           Int               @default(60000)
+  lastCheckedAt       DateTime?
+  lastError           String?
+  consecutiveFailures Int               @default(0)
+  circuitOpenUntil    DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  secret              Secret?           @relation(fields: [secretId], references: [id], onDelete: Restrict)
+  tenant              Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentVersions       AgentVersion[]
+  agentRuns           AgentRun[]
 
   @@unique([tenantId, name])
   @@index([tenantId, isEnabled])
 }
 
-// Which ROLE may use which TOOL (RBAC for the agent, evaluated on the caller's role)
-model ToolPermission {
-  id        String   @id @default(uuid())
-  tenantId  String
-  toolId    String
-  role      UserRole
-  allowed   Boolean  @default(true)
-  createdAt DateTime @default(now())
+model Integration {
+  id          String          @id @default(uuid())
+  tenantId    String
+  name        String
+  type        IntegrationType
+  baseUrl     String?
+  config      Json
+  secretId    String?
+  connectorId String?
+  isEnabled   Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  connector   EdgeConnector?  @relation(fields: [connectorId], references: [id])
+  secret      Secret?         @relation(fields: [secretId], references: [id], onDelete: Restrict)
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tools       Tool[]
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  tool   Tool   @relation(fields: [toolId], references: [id], onDelete: Cascade)
-
-  @@unique([toolId, role])
-  @@index([tenantId])
+  @@unique([tenantId, name])
+  @@index([tenantId, isEnabled])
+  @@index([connectorId])
 }
 
-// ───────────────── PHASE 3: EDGE CONNECTOR ─────────────────
+model Tool {
+  id               String           @id @default(uuid())
+  tenantId         String
+  integrationId    String
+  name             String
+  description      String
+  inputSchema      Json
+  risk             ToolRisk         @default(READ)
+  requiresApproval Boolean          @default(false)
+  timeoutMs        Int              @default(10000)
+  rateLimitPerMin  Int              @default(60)
+  isEnabled        Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  agentBindings    AgentTool[]
+  integration      Integration      @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  tenant           Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  toolCalls        ToolCall[]
+  permissions      ToolPermission[]
 
+  @@unique([tenantId, name])
+  @@index([tenantId, isEnabled])
+}
+
+model ToolPermission {
+  id         String           @id @default(uuid())
+  toolId     String
+  permission TenantPermission
+  allowed    Boolean          @default(true)
+  createdAt  DateTime         @default(now())
+  tool       Tool             @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([toolId, permission])
+}
+
+/// Cloud-side record of an Edge Connector. The connector proves its identity with
+/// an Ed25519 key registered once using a single-use enrollment token.
 model EdgeConnector {
-  id         String          @id @default(uuid())
-  tenantId   String
-  name       String
-  status     ConnectorStatus @default(PENDING)
-  tokenHash  String          @unique // enrollment/auth token, hashed
-  version    String?
-  hostname   String?
-  lastSeenAt DateTime? // updated by heartbeat
-  lastIp     String?
-  createdAt  DateTime        @default(now())
-  revokedAt  DateTime?
+  id                  String               @id @default(uuid())
+  tenantId            String
+  name                String
+  description         String?
+  status              ConnectorStatus      @default(PENDING)
+  enrollmentTokenHash String?              @unique
+  enrollmentExpiresAt DateTime?
+  publicKey           String?
+  keyFingerprint      String?              @unique
+  registeredAt        DateTime?
+  version             String?
+  hostname            String?
+  os                  String?
+  arch                String?
+  capabilities        String[]             @default([])
+  config              Json?
+  configVersion       Int                  @default(1)
+  createdById         String?
+  lastSeenAt          DateTime?
+  lastIp              String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  revokedAt           DateTime?
+  heartbeats          ConnectorHeartbeat[]
+  nonces              ConnectorNonce[]
+  agents              Agent[]
+  agentRuns           AgentRun[]
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  integrations        Integration[]
 
-  tenant       Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  integrations Integration[]
-  heartbeats   ConnectorHeartbeat[]
-
+  @@unique([tenantId, name])
   @@index([tenantId, status])
 }
 
+/// Replay protection: every signed connector request nonce is stored until it
+/// falls outside the accepted clock-skew window.
+model ConnectorNonce {
+  id          String        @id @default(uuid())
+  connectorId String
+  nonce       String
+  expiresAt   DateTime
+  connector   EdgeConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+
+  @@unique([connectorId, nonce])
+  @@index([expiresAt])
+}
+
 model ConnectorHeartbeat {
-  id          String   @id @default(uuid())
+  id          String        @id @default(uuid())
   connectorId String
   latencyMs   Int?
   cpuPercent  Float?
   memoryMb    Int?
-  createdAt   DateTime @default(now())
-
-  connector EdgeConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+  activeRuns  Int?
+  status      String?
+  createdAt   DateTime      @default(now())
+  connector   EdgeConnector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
 
   @@index([connectorId, createdAt])
 }
 
-// ───────────────── PHASE 4: RAG ─────────────────
+model KnowledgeBase {
+  id          String               @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  agents      AgentKnowledgeBase[]
+  documents   Document[]
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name])
+}
+
+model AgentKnowledgeBase {
+  id              String        @id @default(uuid())
+  agentId         String
+  knowledgeBaseId String
+  createdAt       DateTime      @default(now())
+  agent           Agent         @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  knowledgeBase   KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, knowledgeBaseId])
+}
 
 model Document {
-  id        String         @id @default(uuid())
-  tenantId  String
-  title     String
-  source    String? // filename / url
-  mimeType  String?
-  checksum  String? // dedupe re-uploads
-  status    DocumentStatus @default(UPLOADED)
-  error     String?
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
-
-  tenant Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  chunks DocumentChunk[]
+  id              String          @id @default(uuid())
+  tenantId        String
+  knowledgeBaseId String?
+  title           String
+  source          String?
+  mimeType        String?
+  checksum        String?
+  status          DocumentStatus  @default(UPLOADED)
+  error           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
+  knowledgeBase   KnowledgeBase?  @relation(fields: [knowledgeBaseId], references: [id])
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chunks          DocumentChunk[]
 
   @@unique([tenantId, checksum])
   @@index([tenantId, status])
 }
 
 model DocumentChunk {
-  id         String                       @id @default(uuid())
-  tenantId   String // denormalized ON PURPOSE so every vector query filters by tenant
+  id         String                 @id @default(uuid())
+  tenantId   String
   documentId String
   chunkIndex Int
   content    String
   tokenCount Int?
-  // pgvector. Prisma can't query this natively -> use $queryRaw for similarity search.
-  embedding  Unsupported("vector(1536)")?
-
-  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  embedding  Unsupported("vector")?
+  document   Document               @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@unique([documentId, chunkIndex])
   @@index([tenantId])
 }
 
-// ───────────────── PHASE 5: AGENT, CONVERSATIONS, TOOL CALLS ─────────────────
-
 model Conversation {
-  id        String   @id @default(uuid())
-  tenantId  String
-  userId    String
-  title     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages  Message[]
-  agentRuns AgentRun[]
+  id         String     @id @default(uuid())
+  tenantId   String
+  userId     String
+  agentId    String?
+  title      String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  archivedAt DateTime?
+  agentRuns  AgentRun[]
+  agent      Agent?     @relation(fields: [agentId], references: [id])
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id])
+  messages   Message[]
 
   @@index([tenantId, userId, updatedAt])
+  @@index([agentId])
 }
 
 model Message {
-  id             String      @id @default(uuid())
+  id             String       @id @default(uuid())
   tenantId       String
   conversationId String
   role           MessageRole
   content        String
-  toolCallId     String? // for TOOL-role messages
-  createdAt      DateTime    @default(now())
+  toolCallId     String?
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
-  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-
-  @@index([conversationId, createdAt])
-  @@index([tenantId])
+  @@index([tenantId, conversationId, createdAt])
 }
 
-// One user question -> one AgentRun. This is your unit of observability.
+/// One execution instance of an Agent.
 model AgentRun {
-  id                 String         @id @default(uuid())
-  tenantId           String
-  conversationId     String
-  status             AgentRunStatus @default(RUNNING)
-  model              String
-  promptTokens       Int            @default(0)
-  completionTokens   Int            @default(0)
-  costUsd            Decimal?       @db.Decimal(10, 6)
-  llmLatencyMs       Int?
-  retrievalLatencyMs Int?
-  totalLatencyMs     Int?
-  error              String?
-  startedAt          DateTime       @default(now())
-  finishedAt         DateTime?
+  id                  String             @id @default(uuid())
+  tenantId            String
+  conversationId      String?
+  agentId             String
+  initiatedById       String
+  agentVersion        Int?
+  status              AgentRunStatus     @default(QUEUED)
+  executionTarget     ExecutionTarget    @default(CLOUD)
+  connectorId         String?
+  providerId          String?
+  modelProvider       String?
+  model               String
+  input               Json?
+  output              Json?
+  idempotencyKey      String?
+  attempt             Int                @default(0)
+  workflowExecutionId String?
+  workflowStepKey     String?
+  cancelRequestedAt   DateTime?
+  claimedAt           DateTime?
+  leaseExpiresAt      DateTime?
+  promptTokens        Int                @default(0)
+  completionTokens    Int                @default(0)
+  costUsd             Decimal?           @db.Decimal(12, 6)
+  llmLatencyMs        Int?
+  retrievalLatencyMs  Int?
+  totalLatencyMs      Int?
+  error               String?
+  errorCode           String?
+  startedAt           DateTime?
+  finishedAt          DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  agent               Agent              @relation(fields: [agentId], references: [id])
+  connector           EdgeConnector?     @relation(fields: [connectorId], references: [id], onDelete: SetNull)
+  provider            ModelProvider?     @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  workflowExecution   WorkflowExecution? @relation(fields: [workflowExecutionId], references: [id], onDelete: SetNull)
+  logs                AgentRunLog[]
+  conversation        Conversation?      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  initiatedBy         User               @relation("AgentRunInitiator", fields: [initiatedById], references: [id])
+  tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  toolCalls           ToolCall[]
+  spans               TraceSpan[]
 
-  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  toolCalls    ToolCall[]
-  spans        TraceSpan[]
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, status])
+  @@index([agentId, createdAt])
+  @@index([connectorId, status])
+  @@index([workflowExecutionId])
+}
 
-  @@index([tenantId, startedAt])
-  @@index([status])
+/// Ordered execution log lines for a run (cloud worker or connector reported).
+model AgentRunLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  agentRunId String
+  seq        Int
+  level      LogLevel @default(INFO)
+  source     String   @default("cloud")
+  message    String
+  data       Json?
+  createdAt  DateTime @default(now())
+  agentRun   AgentRun @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([agentRunId, seq])
+  @@index([tenantId, createdAt])
 }
 
 model ToolCall {
@@ -393,43 +671,125 @@ model ToolCall {
   input          Json
   output         Json?
   error          String?
-  denyReason     String? // why permission check blocked it
-  idempotencyKey String? // so retries don't double-create tickets
+  denyReason     String?
+  idempotencyKey String?
   latencyMs      Int?
-  approvedById   String? // if requiresApproval
+  approvedById   String?
   createdAt      DateTime       @default(now())
   finishedAt     DateTime?
-
-  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  agentRun AgentRun @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
-  tool     Tool     @relation(fields: [toolId], references: [id])
+  agentRun       AgentRun       @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tool           Tool           @relation(fields: [toolId], references: [id])
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, status])
-  @@index([agentRunId])
 }
 
-// ───────────────── PHASE 6: QUEUE / WORKFLOWS ─────────────────
-// Redis/BullMQ runs the queue; this table is the durable record of it.
+model Workflow {
+  id          String              @id @default(uuid())
+  tenantId    String
+  createdById String
+  name        String
+  description String?
+  status      WorkflowStatus      @default(DRAFT)
+  definition  Json
+  version     Int                 @default(1)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  archivedAt  DateTime?
+  createdBy   User                @relation("WorkflowCreator", fields: [createdById], references: [id])
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  executions  WorkflowExecution[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, status])
+}
+
+model WorkflowExecution {
+  id                String                  @id @default(uuid())
+  tenantId          String
+  workflowId        String
+  workflowVersion   Int                     @default(1)
+  triggeredById     String?
+  idempotencyKey    String?
+  status            WorkflowExecutionStatus @default(QUEUED)
+  cancelRequestedAt DateTime?
+  input             Json?
+  output            Json?
+  error             String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime                @default(now())
+  approvals         ApprovalRequest[]
+  agentRuns         AgentRun[]
+  triggeredBy       User?                   @relation("WorkflowExecutionTrigger", fields: [triggeredById], references: [id])
+  tenant            Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workflow          Workflow                @relation(fields: [workflowId], references: [id])
+  steps             WorkflowStep[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, createdAt])
+  @@index([workflowId, createdAt])
+}
+
+model WorkflowStep {
+  id          String             @id @default(uuid())
+  executionId String
+  stepKey     String
+  stepType    String
+  status      WorkflowStepStatus @default(PENDING)
+  position    Int                @default(0)
+  agentRunId  String?
+  input       Json?
+  output      Json?
+  error       String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime           @default(now())
+  execution   WorkflowExecution  @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@unique([executionId, stepKey])
+}
+
+model ApprovalRequest {
+  id                  String             @id @default(uuid())
+  tenantId            String
+  workflowExecutionId String?
+  requestedFor        String
+  status              ApprovalStatus     @default(PENDING)
+  reason              String?
+  requestedPayload    Json?
+  decisionNote        String?
+  decidedById         String?
+  expiresAt           DateTime?
+  decidedAt           DateTime?
+  createdAt           DateTime           @default(now())
+  decidedBy           User?              @relation("ApprovalActor", fields: [decidedById], references: [id])
+  tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workflowExecution   WorkflowExecution? @relation(fields: [workflowExecutionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+}
 
 model Job {
-  id             String    @id @default(uuid())
+  id             String       @id @default(uuid())
   tenantId       String
-  type           String // "ingest_document", "bulk_process", "tool_execution"
+  type           String
   payload        Json
-  status         JobStatus @default(QUEUED)
-  attempts       Int       @default(0)
-  maxAttempts    Int       @default(5)
+  status         JobStatus    @default(QUEUED)
+  attempts       Int          @default(0)
+  maxAttempts    Int          @default(5)
   nextRunAt      DateTime?
   lastError      String?
   result         Json?
   idempotencyKey String?
-  createdAt      DateTime  @default(now())
+  lockedBy       String?
+  lockedUntil    DateTime?
+  createdAt      DateTime     @default(now())
   startedAt      DateTime?
   finishedAt     DateTime?
-
-  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  attemptsLog JobAttempt[]
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  attemptsLog    JobAttempt[]
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, status])
@@ -444,48 +804,311 @@ model JobAttempt {
   durationMs Int?
   startedAt  DateTime  @default(now())
   finishedAt DateTime?
-
-  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  job        Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([jobId, attemptNo])
 }
 
-// ───────────────── PHASE 7: AUDIT & OBSERVABILITY ─────────────────
-
-// Append-only. Never UPDATE or DELETE rows here (enforce with DB permissions/trigger).
+/// Append-only, hash-chained audit trail. `chainKey` is "tenant:<id>" or
+/// "platform". UPDATE/DELETE are rejected by a database trigger.
 model AuditLog {
   id         String   @id @default(uuid())
-  tenantId   String
-  actorId    String? // null for system actions
-  action     String // "tool.denied", "apikey.created", "connector.revoked"
+  tenantId   String?
+  chainKey   String
+  seq        Int
+  actorId    String?
+  actorType  String   @default("user")
+  apiKeyId   String?
+  action     String
+  outcome    String   @default("SUCCESS")
   entityType String?
   entityId   String?
   metadata   Json?
   ip         String?
+  userAgent  String?
+  requestId  String?
+  prevHash   String?
+  hash       String
   createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id])
+  tenant     Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  actor  User?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
-
+  @@unique([chainKey, seq])
   @@index([tenantId, createdAt])
-  @@index([tenantId, action])
+  @@index([tenantId, action, createdAt])
+  @@index([actorId, createdAt])
 }
 
-// Poor man's tracing: one row per hop. This is how you find the 5.8s customer API call.
+/// Liveness record for background worker processes (system health).
+model WorkerHeartbeat {
+  id         String   @id
+  hostname   String?
+  startedAt  DateTime @default(now())
+  lastBeatAt DateTime @default(now())
+  processed  Int      @default(0)
+  failed     Int      @default(0)
+}
+
 model TraceSpan {
   id           String   @id @default(uuid())
   tenantId     String
   agentRunId   String
   parentSpanId String?
-  name         String // "llm.call", "rag.retrieve", "edge.forward", "customer_api"
+  name         String
   startedAt    DateTime
   durationMs   Int
-  status       String // "ok" | "error"
+  status       String
   attributes   Json?
+  agentRun     AgentRun @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  agentRun AgentRun @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
-
-  @@index([agentRunId])
   @@index([tenantId, startedAt])
+  @@index([agentRunId])
+}
+
+model UsageRecord {
+  id         String    @id @default(uuid())
+  tenantId   String
+  type       UsageType
+  quantity   Decimal   @db.Decimal(20, 6)
+  unit       String
+  sourceType String?
+  sourceId   String?
+  recordedAt DateTime  @default(now())
+  metadata   Json?
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, type, recordedAt])
+}
+
+enum AgentStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum ExecutionTarget {
+  CLOUD
+  EDGE
+}
+
+enum ModelProviderType {
+  OPENAI
+  ANTHROPIC
+  AZURE_OPENAI
+  OPENAI_COMPATIBLE
+  OLLAMA
+}
+
+enum ProviderStatus {
+  UNVERIFIED
+  HEALTHY
+  FAILING
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
+
+enum PlatformRole {
+  USER
+  PLATFORM_ADMIN
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  LEFT
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum TenantPermission {
+  TENANT_READ
+  TENANT_UPDATE
+  TENANT_DELETE
+  TENANT_MEMBER_READ
+  TENANT_MEMBER_INVITE
+  TENANT_MEMBER_UPDATE
+  TENANT_MEMBER_REMOVE
+  TENANT_ROLE_MANAGE
+  TENANT_SETTINGS_MANAGE
+  AGENT_READ
+  AGENT_CREATE
+  AGENT_UPDATE
+  AGENT_DELETE
+  AGENT_PUBLISH
+  CONNECTOR_READ
+  CONNECTOR_CREATE
+  CONNECTOR_UPDATE
+  CONNECTOR_REVOKE
+  INTEGRATION_READ
+  INTEGRATION_CREATE
+  INTEGRATION_UPDATE
+  INTEGRATION_DELETE
+  SECRET_METADATA_READ
+  SECRET_VALUE_REVEAL
+  SECRET_CREATE
+  SECRET_UPDATE
+  SECRET_ROTATE
+  SECRET_DELETE
+  TOOL_READ
+  TOOL_CREATE
+  TOOL_UPDATE
+  TOOL_DELETE
+  TOOL_EXECUTE
+  TOOL_APPROVE
+  CONVERSATION_READ_ALL
+  CONVERSATION_DELETE
+  WORKFLOW_READ
+  WORKFLOW_CREATE
+  WORKFLOW_UPDATE
+  WORKFLOW_DELETE
+  WORKFLOW_EXECUTE
+  WORKFLOW_APPROVE
+  KNOWLEDGE_READ
+  KNOWLEDGE_CREATE
+  KNOWLEDGE_UPDATE
+  KNOWLEDGE_DELETE
+  AUDIT_READ
+  USAGE_READ
+  API_KEY_READ
+  API_KEY_CREATE
+  API_KEY_REVOKE
+  RUN_READ
+  RUN_CREATE
+  RUN_CANCEL
+  PROVIDER_READ
+  PROVIDER_MANAGE
+  JOB_READ
+  JOB_MANAGE
+}
+
+enum IntegrationType {
+  POSTGRES
+  REST_API
+  DOCUMENT_STORE
+}
+
+enum ConnectorStatus {
+  PENDING
+  ONLINE
+  OFFLINE
+  REVOKED
+}
+
+enum ToolRisk {
+  READ
+  WRITE
+  DESTRUCTIVE
+}
+
+enum ToolCallStatus {
+  PENDING
+  DENIED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  TIMED_OUT
+  CANCELLED
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  RETRYING
+  DEAD
+  CANCELLED
+}
+
+enum DocumentStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  TOOL
+  SYSTEM
+}
+
+enum AgentRunStatus {
+  QUEUED
+  RUNNING
+  WAITING_FOR_APPROVAL
+  SUCCEEDED
+  FAILED
+  TIMED_OUT
+  CANCELLED
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  DISABLED
+  ARCHIVED
+}
+
+enum WorkflowExecutionStatus {
+  QUEUED
+  RUNNING
+  WAITING_FOR_APPROVAL
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  TIMED_OUT
+}
+
+enum WorkflowStepStatus {
+  PENDING
+  RUNNING
+  WAITING_FOR_APPROVAL
+  SUCCEEDED
+  FAILED
+  SKIPPED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+enum SecretStatus {
+  ACTIVE
+  ROTATED
+  REVOKED
+}
+
+enum UsageType {
+  MODEL_INPUT_TOKENS
+  MODEL_OUTPUT_TOKENS
+  MODEL_COST
+  TOOL_EXECUTION
+  CONNECTOR_REQUEST
+  STORAGE_BYTES
 }

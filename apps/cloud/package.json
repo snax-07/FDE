@@ -1,26 +1,41 @@
 {
-  "name": "cloud-connector",
+  "name": "forgeops-cloud",
   "version": "1.0.0",
-  "description": "",
+  "description": "ForgeOps cloud control plane (API + worker)",
   "license": "MIT",
   "author": "snax-07",
   "type": "module",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "tsx watch src/server.ts",
-    "db": "npx prisma validate && npx prisma generate "
+    "dev": "tsx watch --clear-screen=false src/server.ts",
+    "start": "node dist/server.js",
+    "start:worker": "node dist/worker.js",
+    "worker": "tsx watch --clear-screen=false src/worker.ts",
+    "build": "esbuild src/server.ts src/worker.ts --bundle --platform=node --target=node22 --format=esm --packages=external --sourcemap --outdir=dist",
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.3.1",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.2.1",
+    "@getbrevo/brevo": "^6.2.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "dotenv": "^17.4.2",
     "fastify": "^5.12.5",
-    "mongoose": "^9.11.1",
+    "ioredis": "^6.1.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "ua-parser-js": "^2.0.10",
     "zod": "^4.6.6"
   },
   "allowScripts": {
@@ -34,9 +49,16 @@
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
     "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
-  "overrides": {}
+  "overrides": {},
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
 }
