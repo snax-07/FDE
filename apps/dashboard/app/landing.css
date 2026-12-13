@@ -1,0 +1,1774 @@
+/* ===========================================================================
+   ForgeOps landing page
+   ---------------------------------------------------------------------------
+   The brand ramp below is the same one app/globals.css uses. Change a value
+   here and change its twin there: the marketing page and the console are
+   deliberately one system, in one light theme.
+   =========================================================================== */
+
+:root {
+  /* brand ramp — shared with globals.css */
+  --lp-brand-50:   #F0FDFA;
+  --lp-brand-100:  #CCFBF1;
+  --lp-brand-200:  #99F6E4;
+  --lp-brand-300:  #5EEAD4;
+  --lp-brand-400:  #2DD4BF;
+  --lp-brand-500:  #14B8A6;
+  --lp-brand-600:  #0D9488;
+  --lp-brand-700:  #0F766E;
+  --lp-brand-800:  #115E59;
+
+  --lp-bg: #f6f9f9;
+  --lp-bg-soft: #ebf1f1;
+  --lp-panel: rgba(255, 255, 255, 0.68);
+  --lp-panel-2: rgba(255, 255, 255, 0.86);
+  --lp-line: rgba(15, 23, 42, 0.09);
+  --lp-line-strong: rgba(15, 23, 42, 0.16);
+  --lp-text: #0f172a;
+  --lp-muted: #475569;
+  --lp-subtle: #5b6878;
+  --lp-cyan: #2dd4bf;        /* kept as a name; the hue is teal now */
+  --lp-indigo: #34d399;      /* the companion hue in gradients */
+  --lp-violet: #5eead4;
+  --lp-green: #10b981;
+  --lp-accent-ink: #0e6e66;
+  --lp-grad: linear-gradient(135deg, var(--lp-cyan), var(--lp-indigo));
+  --lp-grad-btn: linear-gradient(180deg, var(--lp-brand-600), var(--lp-brand-800));
+  --lp-grad-btn-h: linear-gradient(180deg, var(--lp-brand-500), var(--lp-brand-700));
+  --lp-font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --lp-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --lp-ease: cubic-bezier(0.22, 0.68, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #f7f8fb;
+}
+
+.lp {
+  min-height: 100vh;
+  overflow: clip;
+  color: var(--lp-text);
+  background:
+    radial-gradient(circle at 78% 8%, rgba(52, 211, 153, 0.13), transparent 32rem),
+    radial-gradient(circle at 18% 28%, rgba(45, 212, 191, 0.12), transparent 28rem),
+    var(--lp-bg);
+  font-family: var(--lp-font);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lp-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.22) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+.lp a {
+  color: inherit;
+}
+
+.lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(1180px, calc(100% - 3rem));
+  height: 72px;
+  margin: 0 auto;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(247, 248, 251, 0.72);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+.lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.lp-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 9px;
+  color: white;
+  background:
+    linear-gradient(135deg, rgba(56, 189, 248, 0.95), rgba(129, 140, 248, 0.95));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 8px 24px rgba(56, 189, 248, 0.18);
+  font-family: var(--lp-mono);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.lp-brand-name {
+  font-size: 1rem;
+}
+
+.lp-nav-links {
+  display: flex;
+  gap: 2.2rem;
+  margin-left: 3.5rem;
+}
+
+.lp-nav-links a {
+  color: var(--lp-muted);
+  text-decoration: none;
+  font-size: 0.875rem;
+  transition: color 160ms ease;
+}
+
+.lp-nav-links a:hover {
+  color: var(--lp-text);
+}
+
+.lp-nav-actions,
+.lp-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 38px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--lp-text);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 550;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.lp-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(15, 23, 42, 0.24);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.lp-btn-primary {
+  border-color: var(--lp-brand-800);
+  background: var(--lp-grad-btn);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 26px -10px rgba(14, 165, 233, 0.55);
+}
+
+.lp-btn-primary:hover {
+  border-color: var(--lp-brand-700);
+  background: var(--lp-grad-btn-h);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 16px 34px -12px rgba(14, 165, 233, 0.6);
+}
+
+.lp-btn-ghost {
+  background: transparent;
+}
+
+.lp-btn-lg {
+  min-height: 46px;
+  padding: 0.75rem 1.25rem;
+}
+
+.lp-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lp-hero {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(480px, 1.1fr);
+  gap: 4.5rem;
+  align-items: center;
+  width: min(1180px, calc(100% - 3rem));
+  min-height: 720px;
+  margin: 0 auto;
+  padding: 5.5rem 0 6.5rem;
+}
+
+.lp-hero-copy {
+  position: relative;
+  z-index: 3;
+}
+
+.lp-eyebrow,
+.lp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1.25rem;
+  color: var(--lp-accent-ink);
+  font-family: var(--lp-mono);
+  font-size: 0.71rem;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
+}
+
+.lp-eyebrow {
+  padding: 0.45rem 0.72rem;
+  border: 1px solid rgba(2, 132, 199, 0.22);
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.07);
+}
+
+.lp-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--lp-green);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+}
+
+.lp-hero h1 {
+  max-width: 720px;
+  margin: 0 0 1.45rem;
+  font-size: clamp(3.2rem, 5.7vw, 5.4rem);
+  font-weight: 720;
+  line-height: 0.98;
+  letter-spacing: -0.058em;
+}
+
+.lp-grad {
+  background: linear-gradient(110deg, #0f172a 8%, #0d9488 47%, #10b981 90%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.lp-lede {
+  max-width: 590px;
+  margin: 0 0 2rem;
+  color: var(--lp-muted);
+  font-size: clamp(1rem, 1.35vw, 1.12rem);
+  line-height: 1.75;
+}
+
+.lp-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 2.25rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--lp-line);
+  color: var(--lp-subtle);
+  font-family: var(--lp-mono);
+  font-size: 0.69rem;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+
+.lp-proof span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.lp-proof svg {
+  width: 13px;
+  height: 13px;
+  color: var(--lp-green);
+}
+
+.lp-hero-stage {
+  position: relative;
+  height: 650px;
+}
+
+.lp-stage-glow {
+  position: absolute;
+  inset: 7% 2% 4%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(129, 140, 248, 0.25), transparent 63%);
+  filter: blur(22px);
+  transform: rotate(-7deg);
+}
+
+.lp-stage-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lp-stage-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(247, 248, 251, 0.2), transparent 35%),
+    radial-gradient(circle at 62% 48%, transparent 48%, rgba(15, 23, 42, 0.08));
+}
+
+.lp-stage-topbar,
+.lp-stage-footer {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lp-line);
+  background: rgba(17, 17, 21, 0.92);
+  color: var(--lp-subtle);
+  font-family: var(--lp-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+
+.lp-stage-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.lp-stage-dots i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.lp-stage-dots i:first-child {
+  background: var(--lp-cyan);
+  box-shadow: 0 0 9px rgba(56, 189, 248, 0.65);
+}
+
+.lp-live-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--lp-green);
+}
+
+.lp-live-status i,
+.lp-stage-footer i {
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--lp-green);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+}
+
+.lp-stage-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    rgba(238, 241, 247, 0.8);
+  background-size: 42px 42px;
+}
+
+.lp-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.lp-stage-label {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 128px;
+  padding: 8px 10px;
+  border: 1px solid rgba(99, 102, 241, 0.18);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(12px);
+  font-family: var(--lp-mono);
+  pointer-events: none;
+}
+
+.lp-stage-label span {
+  color: var(--lp-text);
+  font-size: 0.62rem;
+}
+
+.lp-stage-label small {
+  color: var(--lp-subtle);
+  font-size: 0.55rem;
+}
+
+.lp-stage-label-a {
+  top: 25%;
+  right: 8%;
+}
+
+.lp-stage-label-b {
+  top: 61%;
+  left: 12%;
+}
+
+.lp-stage-label-c {
+  right: 12%;
+  bottom: 10%;
+}
+
+.lp-scroll-stack {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 680vh;
+  border-top: 1px solid var(--lp-line);
+  background:
+    radial-gradient(circle at 82% 42%, rgba(129, 140, 248, 0.13), transparent 36rem),
+    var(--lp-bg);
+}
+
+.lp-scroll-stack__pin {
+  position: sticky;
+  top: 72px;
+  width: min(1180px, calc(100% - 3rem));
+  height: calc(100vh - 72px);
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.lp-scroll-stack__intro {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 35%;
+  transform: translateY(-50%);
+}
+
+.lp-scroll-stack__intro h2 {
+  margin: 0 0 1.1rem;
+  color: var(--lp-text);
+  font-size: clamp(2.2rem, 3.8vw, 3.7rem);
+  font-weight: 690;
+  line-height: 1.04;
+  letter-spacing: -0.047em;
+}
+
+.lp-scroll-stack__intro > p:not(.lp-kicker) {
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 0.98rem;
+  line-height: 1.72;
+}
+
+.lp-scroll-stack__hint {
+  display: inline-flex;
+  margin-top: 1.8rem;
+  color: var(--lp-subtle);
+  font-family: var(--lp-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lp-scroll-stack__cards {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: min(650px, 58%);
+  height: min(72vh, 620px);
+  transform: translateY(-50%);
+}
+
+.lp-stack-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.6rem, 3vw, 3rem);
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(56, 189, 248, 0.10), transparent 42%),
+    linear-gradient(315deg, rgba(129, 140, 248, 0.08), transparent 38%),
+    #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 34px 80px -46px rgba(15, 23, 42, 0.3);
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+}
+
+.lp-stack-card__top,
+.lp-stack-card__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--lp-subtle);
+  font-family: var(--lp-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+}
+
+.lp-stack-card__count {
+  color: var(--lp-subtle);
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.lp-stack-card h3 {
+  max-width: 540px;
+  margin: 0 0 0.85rem;
+  color: var(--lp-text);
+  font-size: clamp(2.2rem, 4vw, 4.4rem);
+  font-weight: 690;
+  line-height: 1;
+  letter-spacing: -0.052em;
+}
+
+.lp-stack-card p {
+  max-width: 530px;
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: clamp(0.92rem, 1.35vw, 1.08rem);
+  line-height: 1.72;
+}
+
+.lp-stack-card__status {
+  justify-content: flex-start;
+  gap: 0.55rem;
+  color: var(--lp-green);
+}
+
+.lp-stack-card__status span {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--lp-green);
+  box-shadow: 0 0 9px rgba(52, 211, 153, 0.75);
+}
+
+.lp-scroll-stack:not([data-ready]) {
+  height: auto;
+  padding: 6.5rem 0;
+}
+
+.lp-scroll-stack:not([data-ready]) .lp-scroll-stack__pin {
+  position: relative;
+  top: auto;
+  height: auto;
+  overflow: visible;
+}
+
+.lp-scroll-stack:not([data-ready]) .lp-scroll-stack__intro {
+  position: relative;
+  top: auto;
+  width: min(680px, 100%);
+  margin-bottom: 2.5rem;
+  transform: none;
+}
+
+.lp-scroll-stack:not([data-ready]) .lp-scroll-stack__cards {
+  position: relative;
+  display: grid;
+  gap: 1.1rem;
+  width: 100%;
+  height: auto;
+  transform: none;
+}
+
+.lp-scroll-stack:not([data-ready]) .lp-stack-card {
+  position: relative;
+  min-height: 380px;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.lp-stage-footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 47px;
+  border-top: 1px solid var(--lp-line);
+  border-bottom: 0;
+}
+
+.lp-stage-footer span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-float-card {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 145px;
+  padding: 13px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+  background: rgba(17, 17, 21, 0.9);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  font-family: var(--lp-mono);
+  animation: lp-float 5s ease-in-out infinite;
+}
+
+.lp-float-card-a {
+  top: 6%;
+  left: -6%;
+}
+
+.lp-float-card-b {
+  right: -5%;
+  bottom: 2%;
+  animation-delay: -2.5s;
+}
+
+.lp-float-card span {
+  color: var(--lp-subtle);
+  font-size: 0.63rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.lp-float-card strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 2px;
+  color: var(--lp-text);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.lp-float-card strong svg {
+  width: 15px;
+  height: 15px;
+  color: var(--lp-green);
+}
+
+.lp-float-card small {
+  color: var(--lp-green);
+  font-size: 0.61rem;
+}
+
+@keyframes lp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.lp-metrics {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: min(1180px, calc(100% - 3rem));
+  margin: 0 auto 1.5rem;
+  border: 1px solid var(--lp-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.64);
+  box-shadow: 0 24px 60px -40px rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+.lp-metrics div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 1.35rem 1.55rem;
+  border-right: 1px solid var(--lp-line);
+}
+
+.lp-metrics div:last-child {
+  border-right: 0;
+}
+
+.lp-metrics strong {
+  color: var(--lp-text);
+  font-family: var(--lp-mono);
+  font-size: 1.42rem;
+  font-weight: 600;
+}
+
+.lp-metrics span {
+  color: var(--lp-subtle);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+
+.lp-section {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, calc(100% - 3rem));
+  margin: 0 auto;
+  padding: 7.5rem 0;
+  border-top: 1px solid var(--lp-line);
+}
+
+.lp-section-head {
+  max-width: 720px;
+  margin-bottom: 3.2rem;
+}
+
+.lp-kicker {
+  margin-bottom: 1.15rem;
+  color: var(--lp-indigo);
+}
+
+.lp-kicker svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lp-section-head h2,
+.lp-open h2 {
+  margin: 0 0 1rem;
+  color: var(--lp-text);
+  font-size: clamp(2.2rem, 4vw, 3.6rem);
+  font-weight: 690;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.lp-section-head > p:last-child,
+.lp-open-copy > p {
+  max-width: 660px;
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 1.02rem;
+  line-height: 1.75;
+}
+
+.lp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.1rem;
+}
+
+.lp-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 270px;
+  padding: 1.55rem;
+  border: 1px solid var(--lp-line);
+  border-radius: 15px;
+  background:
+    linear-gradient(145deg, rgba(129, 140, 248, 0.09), transparent 45%),
+    rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 20px 45px -36px rgba(15, 23, 42, 0.24);
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.lp-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(129, 140, 248, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 26px 55px -34px rgba(129, 140, 248, 0.4);
+}
+
+.lp-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2.4rem;
+}
+
+.lp-card-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 11px;
+  background: rgba(56, 189, 248, 0.07);
+  color: var(--lp-cyan);
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.07);
+}
+
+.lp-card-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lp-card-index {
+  color: rgba(255, 255, 255, 0.18);
+  font-family: var(--lp-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.lp-card h3 {
+  margin: 0 0 0.65rem;
+  color: var(--lp-text);
+  font-size: 1.08rem;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+
+.lp-card p {
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.lp-card-line {
+  position: absolute;
+  right: 1.55rem;
+  bottom: 1.55rem;
+  left: 1.55rem;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.4), transparent);
+  transform: scaleX(0.35);
+  transform-origin: left;
+  transition: transform 220ms ease;
+}
+
+.lp-card:hover .lp-card-line {
+  transform: scaleX(1);
+}
+
+.lp-section-how {
+  padding-bottom: 8.5rem;
+}
+
+.lp-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.1rem;
+}
+
+.lp-step {
+  position: relative;
+  min-height: 236px;
+  padding: 1.35rem;
+  border: 1px solid var(--lp-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+.lp-step-number {
+  color: var(--lp-green);
+  font-family: var(--lp-mono);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.lp-step-node {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin: 1.35rem 0 1.15rem;
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  border-radius: 10px;
+  background: rgba(129, 140, 248, 0.08);
+  box-shadow: 0 0 24px rgba(129, 140, 248, 0.12);
+  transform: rotate(45deg);
+}
+
+.lp-step-node span {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--lp-indigo);
+  box-shadow: 0 0 14px rgba(129, 140, 248, 0.85);
+}
+
+.lp-step h3 {
+  margin: 0 0 0.55rem;
+  font-size: 1rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.lp-step p {
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.lp-step-arrow {
+  position: absolute;
+  top: 50%;
+  right: -1.55rem;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+  color: rgba(56, 189, 248, 0.55);
+  transform: translateY(-50%);
+}
+
+.lp-open {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 4.5rem;
+  align-items: center;
+  padding: 3.5rem;
+  border: 1px solid var(--lp-line);
+  border-radius: 19px;
+  background:
+    radial-gradient(circle at 78% 30%, rgba(129, 140, 248, 0.16), transparent 22rem),
+    rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(24px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    0 36px 80px -52px rgba(15, 23, 42, 0.28);
+}
+
+.lp-open h2 {
+  font-size: clamp(2.1rem, 3.4vw, 3.1rem);
+}
+
+.lp-open-copy > p {
+  margin-bottom: 1.7rem;
+}
+
+.lp-terminal {
+  overflow: hidden;
+  border: 1px solid var(--lp-line);
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.94);
+  box-shadow:
+    0 24px 60px -30px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+.lp-terminal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 43px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--lp-line);
+  background: rgba(30, 41, 59, 0.92);
+  color: var(--lp-subtle);
+  font-family: var(--lp-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lp-terminal-top span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--lp-green);
+}
+
+.lp-terminal-top i {
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--lp-green);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+}
+
+.lp-terminal pre {
+  margin: 0;
+  padding: 1.35rem 1.5rem 1.55rem;
+  overflow-x: auto;
+  color: #d4d4d8;
+  font-family: var(--lp-mono);
+  font-size: 0.78rem;
+  line-height: 1.72;
+}
+
+.lp-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(1180px, calc(100% - 3rem));
+  margin: 0 auto;
+  padding: 2.25rem 0 3.25rem;
+  border-top: 1px solid var(--lp-line);
+  color: var(--lp-subtle);
+  font-size: 0.82rem;
+}
+
+.lp-footer nav {
+  display: flex;
+  gap: 1.6rem;
+}
+
+.lp-footer a {
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.lp-footer a:hover {
+  color: var(--lp-text);
+}
+
+@media (max-width: 980px) {
+  .lp-nav {
+    width: calc(100% - 2rem);
+  }
+
+  .lp-nav-links {
+    display: none;
+  }
+
+  .lp-hero {
+    grid-template-columns: 1fr;
+    width: calc(100% - 2rem);
+    gap: 3.5rem;
+    padding-top: 4.5rem;
+  }
+
+  .lp-hero-copy {
+    max-width: 760px;
+  }
+
+  .lp-hero-stage {
+    width: min(700px, 100%);
+    margin: 0 auto;
+  }
+
+  .lp-metrics,
+  .lp-section,
+  .lp-footer {
+    width: calc(100% - 2rem);
+  }
+
+  .lp-scroll-stack {
+    width: 100%;
+    height: auto;
+    padding: 6.5rem 0;
+  }
+
+  .lp-scroll-stack__pin {
+    position: relative;
+    top: auto;
+    width: calc(100% - 2rem);
+    height: auto;
+    overflow: visible;
+  }
+
+  .lp-scroll-stack__intro {
+    position: relative;
+    top: auto;
+    width: min(680px, 100%);
+    margin-bottom: 2.5rem;
+    transform: none;
+  }
+
+  .lp-scroll-stack__cards {
+    position: relative;
+    top: auto;
+    right: auto;
+    display: grid;
+    gap: 1.1rem;
+    width: 100%;
+    height: auto;
+    transform: none;
+  }
+
+  .lp-stack-card {
+    position: relative;
+    min-height: 380px;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .lp-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lp-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lp-step-arrow {
+    display: none;
+  }
+
+  .lp-open {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .lp-nav {
+    height: 66px;
+  }
+
+  .lp-nav-actions .lp-btn-ghost {
+    display: none;
+  }
+
+  .lp-hero {
+    min-height: auto;
+    padding: 3.2rem 0 4.5rem;
+  }
+
+  .lp-hero h1 {
+    font-size: clamp(2.65rem, 13vw, 4rem);
+  }
+
+  .lp-proof {
+    gap: 0.85rem 1.1rem;
+  }
+
+  .lp-hero-stage {
+    height: 420px;
+  }
+
+  .lp-stage-window {
+    inset: 0;
+    transform: none;
+  }
+
+  .lp-stage-topbar {
+    font-size: 0.57rem;
+  }
+
+  .lp-stage-topbar > span {
+    display: none;
+  }
+
+  .lp-stage-body {
+    grid-template-columns: 44px 1fr;
+  }
+
+  .lp-stage-sidebar span {
+    width: 28px;
+    height: 28px;
+  }
+
+  .lp-stage-label {
+    min-width: 110px;
+    padding: 7px 8px;
+  }
+
+  .lp-stage-label-a {
+    right: 4%;
+  }
+
+  .lp-stage-label-b {
+    left: 5%;
+  }
+
+  .lp-float-card {
+    min-width: 126px;
+    padding: 10px 12px;
+  }
+
+  .lp-float-card-a {
+    left: -2%;
+  }
+
+  .lp-float-card-b {
+    right: -2%;
+  }
+
+  .lp-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lp-metrics div:nth-child(2) {
+    border-right: 0;
+  }
+
+  .lp-metrics div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--lp-line);
+  }
+
+  .lp-section {
+    padding: 5.5rem 0;
+  }
+
+  .lp-grid,
+  .lp-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-card {
+    min-height: 245px;
+  }
+
+  .lp-open {
+    padding: 1.4rem;
+  }
+
+  .lp-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.2rem;
+  }
+
+  .lp-footer nav {
+    flex-wrap: wrap;
+  }
+}
+
+.lp-scroll-stack[data-reduced="true"] {
+  height: auto;
+  padding: 6.5rem 0;
+}
+
+.lp-scroll-stack[data-reduced="true"] .lp-scroll-stack__pin {
+  position: relative;
+  top: auto;
+  height: auto;
+  overflow: visible;
+}
+
+.lp-scroll-stack[data-reduced="true"] .lp-scroll-stack__intro {
+  position: relative;
+  top: auto;
+  width: min(680px, 100%);
+  margin-bottom: 2.5rem;
+  transform: none;
+}
+
+.lp-scroll-stack[data-reduced="true"] .lp-scroll-stack__cards {
+  position: relative;
+  top: auto;
+  right: auto;
+  display: grid;
+  gap: 1.1rem;
+  width: 100%;
+  height: auto;
+  transform: none;
+}
+
+.lp-scroll-stack[data-reduced="true"] .lp-stack-card {
+  position: relative;
+  min-height: 380px;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .lp-float-card,
+  .lp-btn,
+  .lp-card {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ===========================================================================
+   Refinements
+   ---------------------------------------------------------------------------
+   Everything below layers on top of the rules above. It adds the brand ramp
+   where the page was previously flat, gives each section an entrance, and
+   makes the step row read as a sequence rather than four loose cards. Colours
+   come only from the --lp-* tokens, which are the console's tokens.
+   =========================================================================== */
+
+/* ---------------------------------------------------------------- nav --- */
+/* The links had only a colour change on hover, which is easy to miss against
+   a busy hero. A rule grows under the word instead. */
+.lp-nav-links a {
+  position: relative;
+  padding-bottom: 2px;
+}
+
+.lp-nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--lp-grad);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms var(--lp-ease);
+}
+
+.lp-nav-links a:hover::after {
+  transform: scaleX(1);
+}
+
+/* The ghost button needs a visible edge on hover; it is the sign-in path. */
+.lp-btn-ghost:hover {
+  border-color: var(--lp-brand-300);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--lp-accent-ink);
+}
+
+.lp-btn-primary:active {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------- hero --- */
+/* A slow aurora behind the copy. It is one element, transform-only, and it
+   stops entirely for anyone who asks for reduced motion (see the bottom of
+   this file). */
+.lp-hero::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -12%;
+  left: -18%;
+  width: 46rem;
+  height: 46rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 35%, rgba(45, 212, 191, 0.18), transparent 62%),
+    radial-gradient(circle at 70% 60%, rgba(52, 211, 153, 0.15), transparent 64%);
+  filter: blur(42px);
+  pointer-events: none;
+  animation: lp-aurora 26s ease-in-out infinite;
+}
+
+@keyframes lp-aurora {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85 }
+  50%      { transform: translate3d(5%, 4%, 0) scale(1.1); opacity: 1 }
+}
+
+/* The isometric stage ran a few pixels past the right gutter at some widths. */
+.lp-hero-stage {
+  min-width: 0;
+  overflow: clip;
+}
+
+.lp-proof span {
+  transition: color 180ms var(--lp-ease);
+}
+
+.lp-proof span:hover {
+  color: var(--lp-text);
+}
+
+/* ------------------------------------------------------------ metrics --- */
+.lp-metrics div {
+  position: relative;
+  transition: background 220ms var(--lp-ease);
+}
+
+.lp-metrics div:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* A hairline of brand grows across the top of the figure you are reading. */
+.lp-metrics div::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lp-grad);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 240ms var(--lp-ease), transform 240ms var(--lp-ease);
+}
+
+.lp-metrics div:hover::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* --------------------------------------------------------------- steps -- */
+/* The four steps are a sequence, so a rail runs behind them and fades out at
+   the end. Below the two-column breakpoint the rail would cut through the
+   cards, so it is removed there along with the arrows. */
+.lp-steps {
+  position: relative;
+}
+
+/* The cards sit above this, so what you actually see is a dash in each of the
+   three gaps — which is the point: four stops on one line. */
+.lp-steps::before {
+  content: "";
+  position: absolute;
+  top: 4.9rem;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--lp-brand-400) 18%,
+    var(--lp-indigo) 82%,
+    transparent
+  );
+  opacity: 0.75;
+}
+
+/* The cards were a fixed 236px tall and the content stopped well short of it.
+   The grid already equalises them, so they can hug their own text. */
+.lp-step {
+  min-height: 0;
+  padding-bottom: 1.6rem;
+}
+
+/* An accent edge appears along the top of the step you are pointing at. */
+.lp-step::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 1.35rem;
+  right: 1.35rem;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--lp-grad);
+  opacity: 0;
+  transition: opacity 240ms var(--lp-ease);
+}
+
+.lp-step:hover::after {
+  opacity: 1;
+}
+
+.lp-step {
+  z-index: 1;
+  transition:
+    transform 240ms var(--lp-ease),
+    border-color 240ms var(--lp-ease),
+    box-shadow 240ms var(--lp-ease),
+    background 240ms var(--lp-ease);
+}
+
+.lp-step:hover {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 26px 50px -34px rgba(15, 23, 42, 0.42);
+}
+
+/* The number was green, which was the only green on the page outside a status
+   dot. It now carries the brand gradient. */
+.lp-step-number {
+  background: linear-gradient(120deg, var(--lp-brand-600), var(--lp-indigo));
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.lp-step-node {
+  position: relative;
+  background: rgba(255, 255, 255, 0.95);
+  transition: border-color 240ms var(--lp-ease), box-shadow 240ms var(--lp-ease);
+}
+
+.lp-step:hover .lp-step-node {
+  border-color: rgba(56, 189, 248, 0.5);
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.22);
+}
+
+.lp-step:hover .lp-step-node span {
+  background: var(--lp-brand-500);
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.9);
+}
+
+/* The arrow sat at half the card's height, which is nowhere near the rail it
+   is meant to continue. It now sits on the rail. */
+.lp-step-arrow {
+  top: 4.9rem;
+  transition: transform 240ms var(--lp-ease), color 240ms var(--lp-ease);
+}
+
+.lp-step:hover .lp-step-arrow {
+  color: var(--lp-brand-500);
+  transform: translate(3px, calc(-50% - 3px));
+}
+
+/* ----------------------------------------------------------- open src --- */
+.lp-terminal {
+  transition: transform 300ms var(--lp-ease), box-shadow 300ms var(--lp-ease);
+}
+
+.lp-terminal:hover {
+  transform: translateY(-3px);
+}
+
+/* --------------------------------------------------------------- feet --- */
+.lp-footer nav a {
+  position: relative;
+  text-decoration: none;
+  transition: color 180ms var(--lp-ease);
+}
+
+.lp-footer nav a:hover {
+  color: var(--lp-accent-ink);
+}
+
+/* ------------------------------------------------------------- reveal --- */
+/* Sections arrive as they enter the viewport. This uses a scroll-driven
+   animation rather than an observer, so there is no JavaScript and no chance
+   of content being stuck invisible if a script fails: browsers without
+   animation-timeline simply render everything as normal.
+
+   The hero is excluded — it is above the fold and must never start hidden. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-metrics,
+    .lp-section-head,
+    .lp-step,
+    .lp-open-copy,
+    .lp-terminal {
+      animation: lp-rise 620ms var(--lp-ease) both;
+      animation-timeline: view();
+      animation-range: entry 8% cover 26%;
+    }
+
+    .lp-step:nth-child(2) { animation-range: entry 10% cover 28% }
+    .lp-step:nth-child(3) { animation-range: entry 12% cover 30% }
+    .lp-step:nth-child(4) { animation-range: entry 14% cover 32% }
+  }
+}
+
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(26px) }
+  to   { opacity: 1; transform: none }
+}
+
+/* --------------------------------------------------------- responsive --- */
+/* The gap between the landing page's 980px breakpoint and the console's
+   860px one left the hero stage cramped on a tablet. */
+@media (max-width: 1180px) and (min-width: 981px) {
+  .lp-hero {
+    gap: 3rem;
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 1.05fr);
+  }
+
+  .lp-nav-links {
+    margin-left: 2rem;
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 980px) {
+  .lp-steps::before {
+    display: none;
+  }
+
+  .lp-hero::before {
+    width: 32rem;
+    height: 32rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .lp-steps {
+    gap: 0.85rem;
+  }
+
+  .lp-step {
+    min-height: 0;
+    padding: 1.15rem;
+  }
+
+  .lp-step-node {
+    margin: 1rem 0 0.9rem;
+  }
+
+  /* "OPEN SOURCE · MULTI-TENANT · SELF-HOSTABLE" wrapped inside the pill and
+     left it a stretched two-line lozenge. It keeps its shape per line now. */
+  .lp-eyebrow {
+    padding: 0.4rem 0.65rem;
+    font-size: 0.64rem;
+    line-height: 1.5;
+    letter-spacing: 0.07em;
+  }
+
+  /* Both calls to action were breaking across two lines inside a narrow pill.
+     Full width, one line each, primary first. */
+  .lp-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .lp-hero-actions .lp-btn {
+    width: 100%;
+  }
+
+  .lp-proof {
+    gap: 0.5rem 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero::before {
+    animation: none;
+  }
+}
+
+/* ===========================================================================
+   Glass buttons
+   ---------------------------------------------------------------------------
+   Same spec as .button in globals.css, so a call to action here and a button
+   in the console are the same object.
+   =========================================================================== */
+
+.lp-btn {
+  min-height: 38px;
+  padding: 0.55rem 1rem;
+  border-color: rgba(15, 23, 42, 0.07);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: saturate(165%) blur(12px);
+  -webkit-backdrop-filter: saturate(165%) blur(12px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 10px 28px -14px rgba(15, 23, 42, 0.22);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* The sheen that crosses the glass once on hover. */
+.lp-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.55) 48%, transparent 64%);
+  transform: translateX(-120%);
+  transition: transform 340ms var(--lp-ease);
+}
+
+.lp-btn:hover::before {
+  transform: translateX(120%);
+}
+
+.lp-btn {
+  position: relative;
+}
+
+.lp-btn > span,
+.lp-btn > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.lp-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 2px 5px rgba(15, 23, 42, 0.06),
+    0 16px 34px -16px rgba(15, 23, 42, 0.3);
+}
+
+/* Outlined glass, filling in on hover — the same object as .button.primary. */
+.lp-btn-primary {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(13, 148, 136, 0.1));
+  border-color: var(--lp-brand-600);
+  color: var(--lp-accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 2px rgba(15, 94, 89, 0.1),
+    0 10px 24px -14px rgba(13, 148, 136, 0.3);
+}
+
+.lp-btn-primary:hover {
+  background: var(--lp-grad-btn);
+  border-color: var(--lp-brand-800);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 2px 4px rgba(15, 94, 89, 0.22),
+    0 16px 32px -14px rgba(13, 148, 136, 0.3);
+}
+
+.lp-btn-ghost {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.lp-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: saturate(165%) blur(12px);
+  -webkit-backdrop-filter: saturate(165%) blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.lp-btn-lg {
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lp-btn { background: #ffffff; }
+  .lp-btn-ghost { background: transparent; }
+  .lp-btn-primary { background: var(--lp-grad-btn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn::before { display: none; }
+}
