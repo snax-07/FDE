@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+coverage/
+.next/
+out/
+
+# Secrets: never commit a real environment file.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!**/public/**/*.key
+
+# Local scratch
+.DS_Store
+*.log
+.dev-mail/
+.forgeops-sync.tgz
+.forgeops-xfer.tgz
+.rig/
